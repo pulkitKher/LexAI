@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LexAI: know what you are signing</title>
+<meta name="description" content="Upload a contract and see its risks explained in English, Hindi and nine more Indian languages.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/styles.css">
+<script src="/app.js" type="module"></script>
+</head>
+<body>
+<svg width="0" height="0" hidden aria-hidden="true">
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 16v4h16v-4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 11.5 20 4l-5 16-3.5-6.5z"/></symbol>
+</svg>
+
+<a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
+
+<header class="bar">
+  <a class="logo" href="/"><img src="/favicon.svg" alt="" width="30" height="30">LexAI</a>
+  <label class="lang">
+    <svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg>
+    <span class="sr" data-i18n="language">Language</span>
+    <select id="language"></select>
+  </label>
+  <button id="theme" class="round" type="button"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+</header>
+
+<main id="main" tabindex="-1">
+  <div id="home">
+    <section class="band hero">
+      <div class="hero-copy">
+        <h1 data-i18n="hero_title">Know what you are signing</h1>
+        <p class="lead" data-i18n="hero_text">Upload a rental agreement, job offer, loan or any contract. LexAI marks the risky parts and explains them in your language.</p>
+        <div class="drop" id="drop">
+          <input class="sr" type="file" id="file" accept=".pdf,image/*">
+          <svg class="icon big" aria-hidden="true"><use href="#i-upload"/></svg>
+          <div>
+            <p class="drop-title" data-i18n="drop_title">Drop your document here</p>
+            <p class="drop-hint" data-i18n="drop_hint">PDF or photo, up to 4 MB. Scans work too.</p>
+          </div>
+          <label class="button yellow" for="file" data-i18n="choose_file">Choose a file</label>
+        </div>
+        <p class="error" id="error" role="alert" hidden></p>
+        <button class="link" id="sample" type="button" data-i18n="try_sample">Try a sample agreement</button>
+        <p class="privacy" data-i18n="privacy">We do not store your document. It is sent to Google Gemini to be read, and the result stays in this browser tab.</p>
+      </div>
+      <div class="desk" aria-hidden="true">
+        <div class="sheet back"></div>
+        <div class="sheet" lang="en">
+          <p class="sheet-title">Leave and Licence Agreement</p>
+          <p>3. This Agreement is for a period of 11 months. <mark class="m-low">Structural and major repairs shall be carried out by the Owner.</mark></p>
+          <p>4. If the Tenant vacates during the lock-in period, <mark class="m-high">the security deposit shall be forfeited</mark> and the rent for all remaining months shall be paid.</p>
+          <p>5. <mark class="m-medium">The Owner may enter and inspect the premises at any time</mark> without prior notice to the Tenant.</p>
+          <p class="sign">Tenant<span></span></p>
+        </div>
+        <span class="tag t-low" data-i18n="low">Low risk</span>
+        <span class="tag t-high" data-i18n="high">High risk</span>
+        <span class="tag t-medium" data-i18n="medium">Medium risk</span>
+      </div>
+    </section>
+    <section class="band levels">
+      <h2 data-i18n="levels_title">Every important clause gets a risk level</h2>
+      <div class="three">
+        <div><h3><mark class="m-high" data-i18n="high">High risk</mark></h3><p data-i18n="high_help">Could cost you money, rights or legal trouble. Negotiate before you sign.</p></div>
+        <div><h3><mark class="m-medium" data-i18n="medium">Medium risk</mark></h3><p data-i18n="medium_help">Unclear or one-sided. Ask about it and get the answer in writing.</p></div>
+        <div><h3><mark class="m-low" data-i18n="low">Low risk</mark></h3><p data-i18n="low_help">Standard and fair. Good to know, nothing to fight over.</p></div>
+      </div>
+      <p class="after" data-i18n="levels_after">Then ask questions about the document, or download a report to share with family or a lawyer.</p>
+    </section>
+  </div>
+
+  <section id="loading" class="band loading" hidden>
+    <div class="scan" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div>
+      <h1 id="loading-title" tabindex="-1" data-i18n="reading">Reading your document</h1>
+      <p class="filename" id="loading-file"></p>
+      <p data-i18n="reading_hint">This usually takes under a minute. Scans and photos take longer.</p>
+      <p id="elapsed"></p>
+      <button class="button ghost" id="cancel" type="button" data-i18n="cancel">Cancel</button>
+    </div>
+  </section>
+
+  <div id="result" hidden>
+    <section class="band verdict">
+      <div>
+        <p class="doc" id="doc-type"></p>
+        <h1 id="verdict" tabindex="-1"></h1>
+        <p class="lead" id="summary"></p>
+        <p class="note" id="truncated" data-i18n="truncated" hidden></p>
+        <div class="actions">
+          <button class="button yellow" id="download" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="download">Download report</span></button>
+          <button class="button ghost" id="again" type="button" data-i18n="new_document">Check another document</button>
+        </div>
+        <p class="error" id="result-error" role="alert" hidden></p>
+      </div>
+      <div class="tally" id="tally"></div>
+    </section>
+    <section class="band list" id="clauses-section">
+      <div class="list-head">
+        <h2 data-i18n="clauses_title">Clauses to know about</h2>
+        <div class="filters" id="filters" role="group"></div>
+      </div>
+      <p class="status" id="translating" role="status" data-i18n="translating" hidden>Translating your result</p>
+      <div id="clauses"></div>
+    </section>
+  </div>
+</main>
+
+<footer class="band foot">
+  <p data-i18n="disclaimer">LexAI gives information, not legal advice. AI can make mistakes. Check important decisions with a qualified lawyer.</p>
+  <p id="beta" data-i18n="beta_note" hidden></p>
+</footer>
+
+<button class="chat-button" id="chat-open" type="button" aria-expanded="false" aria-controls="chat">
+  <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg><span data-i18n="chat_open">Ask a question</span>
+</button>
+<section class="chat" id="chat" role="dialog" aria-labelledby="chat-title" hidden>
+  <header>
+    <h2 id="chat-title" data-i18n="chat_title">Ask LexAI</h2>
+    <button class="round" id="chat-close" type="button"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </header>
+  <div class="log" id="log" role="log" aria-live="polite" tabindex="0" aria-labelledby="chat-title"></div>
+  <form id="chat-form">
+    <label class="sr" for="question" data-i18n="chat_placeholder">Type your question</label>
+    <textarea id="question" rows="1" maxlength="1000"></textarea>
+    <button class="round send" id="send" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg></button>
+  </form>
+</section>
+</body>
+</html>
