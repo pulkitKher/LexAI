@@ -1,214 +1,88 @@
-# ⚖️ LexAI — AI-Powered Legal Document Analyzer
+# LexAI
 
-> **Helping common Indians understand legal documents before they sign them.**
+**Know what you are signing.** LexAI reads a rental agreement, job offer, loan or other contract, marks each important clause as high, medium or low risk, and explains it in plain words, in English and ten Indian languages.
 
-LexAI is a full-stack Generative AI application that analyzes legal and financial documents — rental agreements, offer letters, loan papers, NDAs — and explains every clause in plain English, flags risks, and generates downloadable PDF reports.
+## What it does
 
----
+- **Reads PDFs, scans and photos**, including documents written in Indian languages
+- **Flags risks**: what the document says, what it means, and what to do about it
+- **Answers questions** about the document in a chat window
+- **Makes a PDF report** in the reader's language
+- **Switches language at any time.** Only the explanations are translated, so risk levels and quotes from the document never change
+- **Light and dark themes**, on phones and computers
 
-## 🎯 Problem Statement
+Languages: English, Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi and Odia. All except English are machine translated and marked beta until a fluent speaker has checked them.
 
-Most Indians sign legal documents without understanding what they're agreeing to. Legal consultation costs ₹2,000–5,000 per hour, and legal language is incomprehensible to the average person. LexAI solves this by making legal document analysis free, instant, and accessible to everyone.
+## Run it on your computer
 
----
-
-## ✨ Features
-
-- 📄 **Smart Document Extraction** — Three-layer pipeline: pdfplumber → PyMuPDF → EasyOCR (handles digital PDFs, scanned documents, and phone photographs)
-- 🤖 **AI Clause Analysis** — Google Gemini 2.5 Flash identifies all important clauses, classifies risk (High/Medium/Low), and explains each in simple English
-- 💬 **RAG-powered Chat** — Ask unlimited questions about your document using ChromaDB vector search + Gemini
-- 📥 **PDF Risk Report** — Download a professionally formatted risk report with all clauses, explanations, and recommendations
-- 🌐 **Clean Frontend** — Mobile-friendly HTML/CSS/JS interface with drag-and-drop upload
-- 🐳 **Dockerized** — Single `docker run` command to deploy anywhere
-
----
-
-## 🏗️ Architecture
-
-```
-User (Browser)
-      │
-      ▼
-HTML/CSS/JS Frontend (port 3000)
-      │
-      ▼
-FastAPI Backend (port 8000)
-   ├── /api/v1/analyze          → Clause extraction + Gemini analysis
-   ├── /api/v2/upload-and-analyze → Analysis + ChromaDB storage
-   ├── /api/v2/chat             → RAG Q&A on document
-   ├── /api/v2/session          → Session management
-   └── /api/v3/generate-report  → PDF risk report generation
-      │
-   ┌──┴──────────────────┐
-   │                     │
-ChromaDB              Gemini 2.5 Flash
-(vector store)        (Google AI Studio)
-```
-
----
-
-## 🔧 Tech Stack
-
-| Layer | Technology | Purpose |
-|---|---|---|
-| **LLM** | Google Gemini 2.5 Flash | Clause analysis + RAG Q&A |
-| **Backend** | FastAPI + Python | REST API |
-| **PDF Parsing** | PyMuPDF + pdfplumber | Digital PDF text extraction |
-| **OCR** | EasyOCR | Scanned document text extraction |
-| **Vector Store** | ChromaDB | Document embeddings for RAG |
-| **Text Splitting** | LangChain Text Splitters | Document chunking |
-| **Report Generation** | ReportLab | PDF risk report |
-| **Frontend** | HTML + CSS + JavaScript | Mobile-friendly UI |
-| **Containerization** | Docker | Deployment |
-
----
-
-## 🚀 Running Locally
-
-### Prerequisites
-- Python 3.10+
-- Docker Desktop
-- Google AI Studio API Key (free at [aistudio.google.com](https://aistudio.google.com))
-
-### Option 1: Run with Docker (Recommended)
+You need Python 3.12 or newer and a [Gemini API key](https://aistudio.google.com).
 
 ```bash
-# Clone the repo
 git clone https://github.com/pulkitKher/LexAI.git
 cd LexAI
-
-# Add your Gemini API key
-echo "GEMINI_API_KEY=your_key_here" > lexai/backend/.env
-echo "UPLOAD_DIR=../uploads" >> lexai/backend/.env
-echo "MAX_FILE_SIZE_MB=10" >> lexai/backend/.env
-
-# Build and run
-cd lexai/backend
-docker build -t lexai-backend .
-docker run -p 8000:8000 --env-file .env lexai-backend
-```
-
-Backend runs at **http://localhost:8000**
-API docs at **http://localhost:8000/docs**
-
-### Option 2: Run without Docker
-
-```bash
-cd lexai/backend
-python -m venv venv
-source venv/Scripts/activate  # Windows
+python -m venv .venv
+source .venv/Scripts/activate      # macOS and Linux: source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
+cp .env.example .env               # then put your key in .env
+uvicorn app.main:app --reload
 ```
 
-### Frontend
+Open http://localhost:8000. The API documentation is at http://localhost:8000/api/docs.
+
+Run the tests (they do not call Gemini):
 
 ```bash
-cd frontend
-python -m http.server 3000
+pip install pytest httpx
+pytest
 ```
 
-Open **http://localhost:3000**
+## Deploy to Vercel
 
----
+1. In Vercel, choose **Add New > Project** and import this repository. Keep the root directory as it is; FastAPI is detected automatically.
+2. Add `GEMINI_API_KEY` as an environment variable.
+3. Deploy.
+4. Under **Firewall**, add a rate-limit rule for paths starting with `/api/`. The limit in the code counts per server instance, so it is only a light brake.
 
-## 📁 Project Structure
+Before real users upload contracts, turn on billing for the Gemini key. Google may use content sent on the free tier to improve its products.
+
+## How it works
 
 ```
-LexAI/
-├── lexai/
-│   └── backend/
-│       ├── main.py                 # FastAPI app entry point
-│       ├── Dockerfile              # Docker configuration
-│       ├── requirements.txt        # Python dependencies
-│       ├── models/
-│       │   └── schemas.py          # Pydantic data models
-│       ├── routes/
-│       │   ├── analyze.py          # v1 clause analysis endpoint
-│       │   ├── chat.py             # v2 RAG chat endpoints
-│       │   └── report.py           # v3 PDF report endpoint
-│       └── services/
-│           ├── extractor.py        # PDF + OCR text extraction
-│           ├── analyzer.py         # Gemini AI integration
-│           ├── rag.py              # ChromaDB RAG pipeline
-│           └── report.py           # ReportLab PDF generation
-└── frontend/
-    └── index.html                  # Single-file frontend
+Browser (public/)  ──  FastAPI (app/)  ──  Google Gemini
 ```
 
----
+| File | Purpose |
+|---|---|
+| `app/main.py` | API routes, error handling, rate limit |
+| `app/extract.py` | Text from digital PDFs; scans and Indian scripts go to Gemini |
+| `app/ai.py` | Prompts for analysis, translation and chat |
+| `app/report.py` | PDF report, with correct joining of Indian letters |
+| `app/schemas.py` | Data shapes and the language list |
+| `public/` | The website: plain HTML, CSS and JavaScript |
+| `public/i18n/` | Interface text in each language |
+| `scripts/translate_ui.py` | Translates new interface text and refreshes the report labels |
 
-## 🧠 Key Technical Concepts
+| Endpoint | Purpose |
+|---|---|
+| `POST /api/analyze` | Upload a file, get its clauses and text |
+| `POST /api/translate` | Translate an analysis |
+| `POST /api/chat` | Ask about the document |
+| `POST /api/report` | Make the PDF report |
 
-### 1. Three-Layer Text Extraction
-```
-pdfplumber (digital PDFs)
-    ↓ fails?
-PyMuPDF (complex layouts)
-    ↓ fails?
-EasyOCR (scanned/photographed documents)
-```
-This handles all Indian document formats — digitally typed, scanned, or photographed.
+The server keeps no documents. The browser tab holds the text and sends it along with each question.
 
-### 2. Prompt Engineering
-The Gemini prompt instructs the model to act as an Indian legal expert and return strictly validated JSON with clause types, risk levels, plain English explanations, and India-specific legal recommendations (IPC, Consumer Protection Act, Rent Control Act).
+**To correct a translation**, edit the file in `public/i18n/` and run `python scripts/translate_ui.py`. It keeps your wording and updates the report labels.
 
-### 3. RAG Pipeline
-```
-Document → Chunked (500 chars, 50 overlap)
-         → Stored in ChromaDB with embeddings
-         → User asks question
-         → Top 4 semantically similar chunks retrieved
-         → Gemini answers based only on retrieved context
-```
-This enables unlimited Q&A without resending the full document to the LLM every time.
+## Limits
 
-### 4. Structured Output Validation
-All Gemini responses are validated through Pydantic schemas before being returned to the client — ensuring the API never returns malformed data even if the LLM output is inconsistent.
+- Files up to 4 MB and 100 pages. Large photos are shrunk in the browser first.
+- Only the first 100,000 characters are analysed; the reader is told when this happens.
+- The Docker files in `lexai/backend/` belong to the previous version and are on hold.
 
----
+## Disclaimer
 
-## 📊 API Endpoints
+LexAI gives information, not legal advice. AI can make mistakes. Check important decisions with a qualified lawyer.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/v1/analyze` | Analyze document clauses |
-| GET | `/api/v1/health` | Health check |
-| POST | `/api/v2/upload-and-analyze` | Analyze + store for chat |
-| POST | `/api/v2/chat` | Ask questions about document |
-| DELETE | `/api/v2/session/{id}` | Clean up session |
-| POST | `/api/v3/generate-report` | Generate PDF risk report |
+## Credits
 
----
-
-## 🎯 Supported Document Types
-
-- Rental / Lease Agreements
-- Employment Offer Letters
-- Non-Disclosure Agreements (NDAs)
-- Loan Agreements
-- Service Contracts
-- Insurance Policy Documents
-- College Fee / Hostel Agreements
-- Builder-Buyer Agreements
-
----
-
-## ⚠️ Disclaimer
-
-LexAI is an AI-powered document assistant for informational purposes only. It does not constitute legal advice. Please consult a qualified lawyer for legal decisions.
-
----
-
-## 👨‍💻 Built By
-
-**Pulkit Kher** — Final year B.Tech CSE
-
-- GitHub: [github.com/pulkitKher](https://github.com/pulkitKher)
-- Project: Built for MNC placement portfolio demonstrating full-stack GenAI development
-
----
-
-## 📄 License
-
-MIT License — feel free to use, modify, and distribute.
+Built by [Pulkit Kher](https://github.com/pulkitKher). MIT License. The Noto fonts in `app/fonts/` are under the SIL Open Font License.
