@@ -1,8 +1,17 @@
 venv/
+.venv/
 .env
+.env.*
+!.env.example
 __pycache__/
 *.pyc
 *.pyo
-uploads/
 .DS_Store
 *.egg-info/
+.vercel/
+
+# Anything derived from users' documents must never be committed
+uploads/
+chroma_db/
+reports/
+/*.pdf
