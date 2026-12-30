@@ -172,6 +172,7 @@ It keeps your wording, fills in anything missing, and updates the PDF report lab
 - Files up to 4 MB and 100 pages each, and up to 10 documents at a time. Large photos are shrunk in the browser before upload.
 - The chat covers up to 5 documents per question, 300,000 characters in total.
 - Only the first 100,000 characters are analysed; the reader is told when this happens.
+- When Gemini is busy, the app retries on a backup model (`gemini-3.1-flash-lite`, set with `GEMINI_BACKUP_MODEL`). If both are busy, the reader is asked to try again in a minute.
 - The Docker files in `lexai/backend/` belong to the previous version and are not used.
 
 ## Roadmap

@@ -15,6 +15,7 @@ from .schemas import LANGUAGES, Analysis, ChatDocument, ChatTurn, Clause, RiskLe
 log = logging.getLogger("lexai")
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
+BACKUP_MODEL = "gemini-3.1-flash-lite"  # set GEMINI_BACKUP_MODEL="" to turn off
 
 
 # What we ask the model to return. Kept free of length limits so that one long
@@ -62,26 +63,34 @@ async def generate(contents, system: str, schema: type[BaseModel] | None = None)
         response_mime_type="application/json" if schema else None,
         response_schema=schema,
     )
-    model = os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
-    for attempt in range(3):
+    main = os.getenv("GEMINI_MODEL") or DEFAULT_MODEL
+    backup = os.getenv("GEMINI_BACKUP_MODEL", BACKUP_MODEL)
+    # When the main model is busy, the backup (which has its own capacity and
+    # quota) gets the next try, then the main model once more.
+    models = [main, backup or main, main]
+    for attempt, model in enumerate(models):
         try:
             response = await client().aio.models.generate_content(
                 model=model, contents=contents, config=config
             )
         except errors.APIError as e:
-            log.warning("Gemini error %s on attempt %d", e.code, attempt + 1)
-            if e.code not in (429, 500, 503) or attempt == 2:
+            log.warning("Gemini error %s from %s on attempt %d", e.code, model, attempt + 1)
+            # Any error from the backup (say it was retired) falls back to main.
+            retry = e.code in (429, 500, 503) or model != main
+            if not retry or attempt == len(models) - 1:
                 raise AppError("busy" if e.code in (429, 503) else "failed", 503) from e
         except httpx.HTTPError as e:
             log.warning("Could not reach Gemini on attempt %d: %r", attempt + 1, e)
-            if attempt == 2 or isinstance(e, httpx.TimeoutException):
+            if attempt == len(models) - 1 or isinstance(e, httpx.TimeoutException):
                 raise AppError("busy", 503) from e
         else:
             result = response.parsed if schema else (response.text or "").strip()
             if result:
                 return result
             log.warning("Gemini returned an empty or malformed answer")
-        await asyncio.sleep(2 * (attempt + 1))
+        if attempt < len(models) - 1:
+            # Switching to the other model needs no long wait.
+            await asyncio.sleep(0.5 if models[attempt + 1] != model else 2 * (attempt + 1))
     raise AppError("failed", 502)
 
 

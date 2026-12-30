@@ -136,3 +136,25 @@ def test_document_names_cannot_break_out_of_their_tag():
 def test_rate_limit(client):
     codes = [client.post("/api/analyze", files={"file": ("x", b"x")}).status_code for _ in range(main.MAX_REQUESTS + 5)]
     assert codes[-1] == 429
+
+
+def test_busy_main_model_falls_back_to_backup(monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    from google.genai import errors
+
+    used = []
+
+    async def fake_generate(model, contents, config):
+        used.append(model)
+        if model == ai.DEFAULT_MODEL:
+            raise errors.APIError(503, {"error": {"message": "overloaded"}})
+        return SimpleNamespace(text="fine", parsed=None)
+
+    fake = SimpleNamespace(aio=SimpleNamespace(models=SimpleNamespace(generate_content=fake_generate)))
+    monkeypatch.setattr(ai, "client", lambda: fake)
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    monkeypatch.delenv("GEMINI_BACKUP_MODEL", raising=False)
+    assert asyncio.run(ai.generate("hi", "system")) == "fine"
+    assert used == [ai.DEFAULT_MODEL, ai.BACKUP_MODEL]
