@@ -1,0 +1,9 @@
+# Upload only what the site needs. Everything else (old lexai/ folder,
+# virtual environments, .env with the API key, test documents) stays local.
+/*
+!/app
+!/public
+!/requirements.txt
+!/vercel.json
+!/.python-version
+**/__pycache__
