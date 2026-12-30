@@ -50,7 +50,7 @@ async def unexpected_error(_: Request, e: Exception):
 # A light brake on runaway use. Each server instance counts separately, so a
 # Vercel Firewall rate-limit rule should sit in front of this in production.
 WINDOW_SECONDS = 60
-MAX_REQUESTS = 20
+MAX_REQUESTS = 40  # reading one document in many languages takes one request each
 recent: dict[str, deque[float]] = defaultdict(deque)
 
 
@@ -96,13 +96,14 @@ async def translate(body: TranslateRequest) -> Analysis:
 @app.post("/api/chat", dependencies=limited)
 async def chat(body: ChatRequest) -> ChatResponse:
     return ChatResponse(
-        answer=await ai.answer(body.text, body.question, body.history, body.language)
+        answer=await ai.answer(body.documents, body.question, body.history, body.language)
     )
 
 
 @app.post("/api/report", dependencies=limited)
 async def report(body: ReportRequest) -> Response:
-    pdf = await run_in_threadpool(build_report, body.analysis, body.language, body.filename)
+    sections = [(s.analysis, s.language) for s in body.sections]
+    pdf = await run_in_threadpool(build_report, sections, body.filename)
     return Response(
         pdf,
         media_type="application/pdf",

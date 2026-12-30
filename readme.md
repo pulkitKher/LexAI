@@ -19,11 +19,13 @@ LexAI gives a first reading in a minute: which clauses to worry about, why, and 
 | | |
 |---|---|
 | **Upload anything** | Digital PDFs, scanned PDFs and phone photos (JPG, PNG, WebP), including documents written in Indian scripts |
+| **Several documents** | Upload up to 10 at once or one after another, and switch between them in the side panel |
 | **Risk levels** | Every important clause is marked **High**, **Medium** or **Low** risk, with counts at the top |
 | **Plain explanations** | For each clause: the exact text, what it means for you, and what you can do |
-| **11 languages** | Switch language at any time. Only the explanations are translated; risk levels and quotes from the document never change |
-| **Ask the document** | A chat window at the bottom right answers questions using only the uploaded document, and says so when the answer is not in it |
-| **PDF report** | Download a neatly arranged report in your chosen language, with Indian letters joined correctly |
+| **11 languages** | After uploading, pick one or more languages to read in; each gets its own tab. Only the explanations are translated; risk levels and quotes from the document never change |
+| **Ask your documents** | The chat window at the bottom right greets you, lists every uploaded document, and answers about the ones you tick (up to 5 at once), saying which document each fact comes from |
+| **PDF report** | Pick the report's languages in the side panel and get one PDF with a section for each, with Indian letters joined correctly |
+| **Side panel** | Your documents, reading languages and report options in one place; a slide-in drawer on phones |
 | **Light and dark themes** | Follows your device setting, with a switch to change it |
 | **Works on phones** | Laid out for screens as small as 360 px |
 | **Private by design** | The server stores no documents. Your browser tab holds the text and closing it clears everything |
@@ -37,11 +39,11 @@ The interface text in the ten non-English languages was machine translated and i
 ## How to use it
 
 1. Open the [live site](https://lexai-five-pi.vercel.app), or click **Try a sample agreement** to see it without uploading anything.
-2. Upload your document (PDF or photo, up to 4 MB).
-3. Read the summary and the risk counts, then the clause cards. Use the filter to see only high-risk clauses.
-4. Pick your language from the menu at the top.
-5. Click the chat button at the bottom right to ask questions such as "Can the owner keep my deposit?"
-6. Click **Download report** for a PDF you can keep or share.
+2. Upload one or more documents (PDF or photo, up to 4 MB each), then tick the languages you want to read them in.
+3. Read the summary and the risk counts, then the clause cards. Switch language with the tabs, and use the filter to see only high-risk clauses.
+4. Use the side panel to switch documents, add more, or change your reading languages.
+5. Click the chat button at the bottom right, tick the documents to ask about, and ask questions such as "Can the owner keep my deposit?"
+6. Under **Download report** in the side panel, tick the report's languages and click **Download PDF**.
 
 ## Tech stack
 
@@ -66,8 +68,8 @@ Browser (public/)  ──►  FastAPI (app/)  ──►  Google Gemini
 1. The browser sends the file to `/api/analyze`. The server pulls out the text (or hands scans to Gemini) and asks Gemini for the clauses, risk levels and summary in a fixed JSON shape.
 2. The browser keeps the result and the document text in the tab's session storage.
 3. Changing language calls `/api/translate`, which translates only the explanations.
-4. Each chat question sends the document text with it to `/api/chat`, so the server never has to remember anything.
-5. `/api/report` turns the analysis into a PDF in the chosen language.
+4. Each chat question sends the text of the ticked documents with it to `/api/chat`, so the server never has to remember anything.
+5. `/api/report` turns the analysis into one PDF, with a section for each chosen language.
 
 ### API
 
@@ -76,8 +78,8 @@ Browser (public/)  ──►  FastAPI (app/)  ──►  Google Gemini
 | `GET /api/health` | Health check |
 | `POST /api/analyze` | Upload a file (form field `file`); returns the clauses, summary and document text |
 | `POST /api/translate` | Translate an analysis into another language |
-| `POST /api/chat` | Ask a question about the document |
-| `POST /api/report` | Make the PDF report |
+| `POST /api/chat` | Ask a question about one or more documents (`documents: [{name, text}]`, up to 5) |
+| `POST /api/report` | Make the PDF report (`sections: [{language, analysis}]`, one per language) |
 
 When run locally, interactive API docs are at `/api/docs`. They are turned off on the live site.
 
@@ -153,7 +155,7 @@ You can also import the repository in the Vercel dashboard (**Add New > Project*
 Recommended before real users arrive:
 
 - Turn on billing for the Gemini key. Google may use content sent on the free tier to improve its products.
-- In Vercel, add a **Firewall** rate-limit rule for paths starting with `/api/`. The limit in the code (20 requests a minute per visitor) counts per server instance, so it is only a light brake.
+- In Vercel, add a **Firewall** rate-limit rule for paths starting with `/api/`. The limit in the code (40 requests a minute per visitor) counts per server instance, so it is only a light brake.
 
 ## Correcting a translation
 
@@ -167,7 +169,8 @@ It keeps your wording, fills in anything missing, and updates the PDF report lab
 
 ## Limits
 
-- Files up to 4 MB and 100 pages. Large photos are shrunk in the browser before upload.
+- Files up to 4 MB and 100 pages each, and up to 10 documents at a time. Large photos are shrunk in the browser before upload.
+- The chat covers up to 5 documents per question, 300,000 characters in total.
 - Only the first 100,000 characters are analysed; the reader is told when this happens.
 - The Docker files in `lexai/backend/` belong to the previous version and are not used.
 

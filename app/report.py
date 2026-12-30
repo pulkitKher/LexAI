@@ -168,18 +168,25 @@ def verdict(analysis: Analysis) -> str:
     return "verdict_none"
 
 
-def render(analysis: Analysis, language: str, filename: str, total_pages: int) -> Report:
-    labels = LABELS[language]
-    all_text = json.dumps([labels, filename, analysis.model_dump(mode="json")], ensure_ascii=False)
-    pdf = Report(labels, all_text)
-    pdf.total_pages = total_pages
-    pdf.set_title(f"LexAI - {labels['report_title']}")
-    pdf.set_creator("LexAI")
-    pdf.add_page()
+# Each language's name in its own script, shown on its section of the report.
+NATIVE = {
+    "en": "English", "hi": "हिन्दी", "bn": "বাংলা", "mr": "मराठी", "te": "తెలుగు",
+    "ta": "தமிழ்", "gu": "ગુજરાતી", "kn": "ಕನ್ನಡ", "ml": "മലയാളം", "pa": "ਪੰਜਾਬੀ", "or": "ଓଡ଼ିଆ",
+}
+
+
+def section(pdf: Report, analysis: Analysis, language: str, filename: str, several: bool):
+    labels = pdf.labels
 
     # Title band
     pdf.set_fill_color(*BLUE)
     pdf.rect(0, 0, pdf.w, 34, style="F")
+    if several:
+        name = NATIVE[language]
+        pdf.use_font(name, 11, bold=True)
+        pdf.set_text_color(*WHITE)
+        pdf.set_xy(MARGIN, 9)
+        pdf.cell(pdf.epw, 11 * 0.3528 * 1.6, name, align="R")
     pdf.set_y(9)
     pdf.text_block("LexAI", 11, WHITE, bold=True)
     pdf.text_block(labels["report_title"], 20, WHITE, bold=True, line=1.5)
@@ -251,11 +258,27 @@ def render(analysis: Analysis, language: str, filename: str, total_pages: int) -
     if pdf.space_left() < 18:
         pdf.add_page()
     pdf.text_block(labels["disclaimer"], 9, MUTED)
+
+
+def render(sections: list[tuple[Analysis, str]], filename: str, total_pages: int) -> Report:
+    all_text = json.dumps(
+        [filename] + [[LABELS[lang], a.model_dump(mode="json")] for a, lang in sections],
+        ensure_ascii=False,
+    )
+    pdf = Report(LABELS[sections[0][1]], all_text)
+    pdf.total_pages = total_pages
+    pdf.set_title(f"LexAI - {pdf.labels['report_title']}")
+    pdf.set_creator("LexAI")
+    for analysis, language in sections:
+        pdf.add_page()  # closes the previous page, so its footer keeps its own language
+        pdf.labels = LABELS[language]
+        section(pdf, analysis, language, filename, several=len(sections) > 1)
     return pdf
 
 
-def build_report(analysis: Analysis, language: str, filename: str = "") -> bytes:
+def build_report(sections: list[tuple[Analysis, str]], filename: str = "") -> bytes:
+    """One PDF with a section for each (analysis, language) pair, in the order given."""
     filename = "".join(c for c in filename if c.isprintable()).strip()
     # First pass counts the pages, second pass prints "Page 1 of N".
-    pages = render(analysis, language, filename, 0).page_no()
-    return bytes(render(analysis, language, filename, pages).output())
+    pages = render(sections, filename, 0).page_no()
+    return bytes(render(sections, filename, pages).output())

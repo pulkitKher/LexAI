@@ -1,7 +1,7 @@
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, Field, computed_field
+from pydantic import BaseModel, Field, computed_field, model_validator
 
 # Languages the interface, analysis, chat and report all support.
 LANGUAGES = {
@@ -20,6 +20,9 @@ LANGUAGES = {
 Language = Literal["en", "hi", "bn", "mr", "te", "ta", "gu", "kn", "ml", "pa", "or"]
 
 MAX_TEXT_CHARS = 100_000
+# A chat question may cover several documents, within one request body.
+MAX_CHAT_DOCS = 5
+MAX_CHAT_CHARS = 300_000
 
 
 class RiskLevel(str, Enum):
@@ -68,18 +71,39 @@ class ChatTurn(BaseModel):
     text: str = Field(max_length=8000)
 
 
-class ChatRequest(BaseModel):
+class ChatDocument(BaseModel):
+    name: str = Field(min_length=1, max_length=300)
     text: str = Field(min_length=1, max_length=MAX_TEXT_CHARS)
+
+
+class ChatRequest(BaseModel):
+    documents: list[ChatDocument] = Field(min_length=1, max_length=MAX_CHAT_DOCS)
     question: str = Field(min_length=1, max_length=1000)
     history: list[ChatTurn] = Field(default=[], max_length=12)
     language: Language = "en"
+
+    @model_validator(mode="after")
+    def total_size(self):
+        if sum(len(d.text) for d in self.documents) > MAX_CHAT_CHARS:
+            raise ValueError("documents too long together")
+        return self
 
 
 class ChatResponse(BaseModel):
     answer: str
 
 
-class ReportRequest(BaseModel):
+class ReportSection(BaseModel):
+    language: Language
     analysis: Analysis
-    language: Language = "en"
+
+
+class ReportRequest(BaseModel):
+    sections: list[ReportSection] = Field(min_length=1, max_length=len(LANGUAGES))
     filename: str = Field(default="", max_length=300)
+
+    @model_validator(mode="after")
+    def one_section_per_language(self):
+        if len({s.language for s in self.sections}) != len(self.sections):
+            raise ValueError("each language may appear once")
+        return self

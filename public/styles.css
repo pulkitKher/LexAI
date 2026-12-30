@@ -66,6 +66,8 @@ mark { color: var(--ink); padding: .08em .2em; border-radius: 3px; -webkit-box-d
 .yellow:hover { background: #ffea85 }
 .ghost { background: none; border-color: #ffffff80; color: #fff }
 .ghost:hover { background: #ffffff1f }
+.outline { background: none; border-color: var(--link); color: var(--link) }
+.outline:hover { background: var(--wash) }
 .link { background: none; border: 0; padding: 10px 0; text-align: start; text-decoration: underline; text-underline-offset: 4px; font-weight: 500 }
 .error { background: var(--error-bg); color: var(--error-ink); border-radius: 10px; padding: 12px 16px; margin-top: 14px }
 
@@ -123,7 +125,62 @@ mark { color: var(--ink); padding: .08em .2em; border-radius: 3px; -webkit-box-d
   85%, 100% { transform: scaleX(1); opacity: 0 }
 }
 
-/* Result */
+/* Result: side panel on the left, the document on the right */
+#result:not([hidden]) { display: grid; grid-template-columns: 330px minmax(0, 1fr); align-items: start }
+#result .band { padding-inline: clamp(20px, 4vw, 64px) }
+.panel { position: sticky; top: 0; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--wash); border-inline-end: 1px solid var(--rule); padding: 22px 20px 40px; display: flex; flex-direction: column; gap: 26px; z-index: 5 }
+.panel-top { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.panel-top h2 { font-size: 20px }
+.panel-top .round { display: none; border-color: var(--rule) }
+.part { display: grid; gap: 10px }
+.part h3 { font-size: 17px; text-transform: uppercase; letter-spacing: .04em; color: var(--soft) }
+.part h3:lang(en) { font-size: 15px }
+.hint { font-size: 15px; color: var(--soft); line-height: 1.5 }
+.strong { color: var(--ink); font-weight: 600; overflow-wrap: anywhere }
+.docs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+.item { display: flex; align-items: stretch; gap: 4px; background: var(--panel); border: 1.5px solid var(--rule); border-radius: 12px }
+.item[aria-current="true"] { border-color: var(--link); box-shadow: inset 4px 0 0 var(--link) }
+.item-open { flex: 1; display: grid; gap: 4px; justify-items: start; text-align: start; background: none; border: 0; padding: 10px 6px 10px 14px; border-radius: 12px }
+.item-open:disabled { cursor: default }
+.item-name { font-weight: 600; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere }
+.item-status { font-size: 13.5px; font-weight: 500; border-radius: 6px; padding: 0 8px; background: var(--wash); color: var(--soft) }
+.item-status[class*="m-"] { color: var(--ink) }
+.reading .item-status, .waiting .item-status { color: var(--link) }
+.reading .item-status::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 6px; border-radius: 50%; background: currentColor; animation: pulse 1s infinite alternate }
+.failed .item-status { background: var(--error-bg); color: var(--error-ink) }
+.round.small { width: 36px; height: 36px; margin: 6px 6px 0 0; border-color: transparent; font-size: 22px; line-height: 1; color: var(--soft) }
+.round.small:hover { background: var(--wash); color: var(--ink) }
+@keyframes pulse { to { opacity: .25 } }
+.part .button { min-height: 44px; width: 100% }
+.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 6px }
+.check { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 6px 10px; border: 1.5px solid var(--rule); border-radius: 10px; background: var(--panel); cursor: pointer; font-size: 15.5px; line-height: 1.3 }
+.check:hover { border-color: var(--link) }
+.check:has(input:checked) { border-color: var(--link); background: light-dark(#e3e8ff, #26316a) }
+.check:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 2px }
+.check input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--link) }
+.check small { margin-inline-start: auto; font-size: 11px; color: var(--soft) }
+.panel .check small { display: none } /* the language menu at the top already says beta */
+.danger { color: var(--error-ink); font-size: 15px; align-self: start }
+.panel-open { display: none }
+.scrim { position: fixed; inset: 0; z-index: 12; background: #0b1226a6 }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px }
+.tabs button { min-height: 42px; padding: 4px 18px; border-radius: 21px; border: 1.5px solid #ffffff80; background: none; color: #fff; font-size: 16px; font-weight: 500 }
+.tabs button:hover { background: #ffffff1f }
+.tabs [aria-pressed="true"] { background: var(--yellow); border-color: var(--yellow); color: var(--on-yellow); font-weight: 600 }
+.tabs .working::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-inline-start: 8px; border-radius: 50%; background: currentColor; vertical-align: middle; animation: pulse 1s infinite alternate }
+.file-name { font-size: 15px; color: #dce2ff; margin: -4px 0 8px; overflow-wrap: anywhere }
+
+/* Language dialog */
+.pick { width: min(640px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); padding: clamp(20px, 4vw, 32px); border: 0; border-radius: 20px; background: var(--panel); color: var(--ink); box-shadow: 0 24px 60px #0b1a6680 }
+.pick::backdrop { background: #0b1226b3 }
+.pick h2 { font-size: clamp(22px, 2.4vw, 28px) }
+.pick .hint { margin-top: 8px }
+.pick .file-name { color: var(--soft); margin: 8px 0 0; font-weight: 600 }
+.pick .checks { margin-top: 18px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) }
+.pick .actions { margin-top: 22px }
+.pick .button:disabled { cursor: not-allowed }
+
 .verdict { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); align-items: center }
 .doc { font-weight: 500; font-size: 18px; margin-bottom: 8px; color: #dce2ff }
 .note { margin-top: 14px; background: var(--yellow); color: var(--on-yellow); padding: 10px 14px; border-radius: 10px }
@@ -163,6 +220,19 @@ mark { color: var(--ink); padding: .08em .2em; border-radius: 3px; -webkit-box-d
 .msg.assistant { background: var(--wash); align-self: start; border-end-start-radius: 4px }
 .msg.user { background: var(--blue); color: #fff; align-self: end; border-end-end-radius: 4px }
 .msg.fail { background: var(--error-bg); color: var(--error-ink); align-self: start }
+.hello { display: grid; gap: 6px; max-width: 100% }
+.hi { font-weight: 600; font-size: 17px }
+.pick-docs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px }
+.doc-chip { display: flex; align-items: center; gap: 8px; max-width: 100%; min-height: 40px; padding: 4px 12px; border: 1.5px solid var(--rule); border-radius: 20px; background: var(--panel); font-size: 14.5px; cursor: pointer; overflow-wrap: anywhere; white-space: normal }
+.doc-chip:has(input:checked) { border-color: var(--link); background: light-dark(#e3e8ff, #26316a) }
+.doc-chip:has(input:disabled) { opacity: .55; cursor: not-allowed }
+.doc-chip:has(:focus-visible) { outline: 3px solid var(--link); outline-offset: 2px }
+.doc-chip input { width: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--link) }
+.small { font-size: 14px; color: var(--soft) }
+.msg small { display: block; margin-top: 4px; font-size: 13px; opacity: .8 }
+.asking { margin: 0; padding: 8px 16px 0; font-size: 13.5px; color: var(--soft); border-top: 1px solid var(--rule); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.asking.warn { color: var(--error-ink) }
+.asking + form { border-top: 0 }
 .suggest { display: flex; flex-direction: column; align-items: start; gap: 8px; margin-top: 4px }
 .suggest button { text-align: start; border: 1.5px solid var(--link); color: var(--link); background: none; border-radius: 20px; padding: 8px 16px; min-height: 44px; font-size: 16px }
 .suggest button:hover { background: var(--wash) }
@@ -172,6 +242,15 @@ mark { color: var(--ink); padding: .08em .2em; border-radius: 3px; -webkit-box-d
 .send:hover { background: #ffea85 }
 .send:disabled, textarea:disabled { opacity: .5; cursor: not-allowed }
 
+@media (max-width: 1000px) {
+  #result:not([hidden]) { display: block }
+  .panel { position: fixed; inset: 0 auto 0 0; width: min(360px, 88vw); z-index: 13; transform: translateX(-105%); visibility: hidden; transition: transform .2s, visibility .2s; box-shadow: 10px 0 40px #0b1a6659 }
+  .panel.open { transform: none; visibility: visible }
+  .panel-top .round { display: grid }
+  .panel-open { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; margin-bottom: 18px; padding: 4px 16px; border-radius: 21px; border: 1.5px solid #ffffff80; background: #ffffff14; color: #fff; font-size: 15.5px; font-weight: 500 }
+  .panel-open:hover { background: #ffffff26 }
+  .panel-open b { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--yellow); color: var(--on-yellow); font-size: 13.5px }
+}
 @media (max-width: 860px) {
   .hero, .verdict, .cols { grid-template-columns: minmax(0, 1fr) }
   .desk { max-width: 440px }
