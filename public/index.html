@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LexAI: know what you are signing</title>
 <meta name="description" content="Upload contracts and see their risks explained in English, Hindi and nine more Indian languages.">
+<meta name="theme-color" content="#166534">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/theme.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,6 +18,8 @@
 <svg width="0" height="0" hidden aria-hidden="true">
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3 7 7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></symbol>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 15-14-1 10-6 15-14 15"/><path d="M5 19 13 11"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></symbol>
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.5 5 12.5 0 18M12 3c-5 5.5-5 12.5 0 18"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 16v4h16v-4"/></symbol>
@@ -24,21 +27,56 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 11.5 20 4l-5 16-3.5-6.5z"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="i-panel" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+  <symbol id="i-files" viewBox="0 0 24 24"><path d="M8 6h7l4 4v11H8z"/><path d="M15 6v4h4M5 17V3h8"/></symbol>
+  <symbol id="i-summary" viewBox="0 0 24 24"><path d="M5 4h14v16H5z"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></symbol>
+  <symbol id="i-report" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 10v6M9.5 13.5 12 16l2.5-2.5"/></symbol>
 </svg>
 
 <a class="skip" href="#main" data-i18n="skip">Skip to main content</a>
 
-<header class="bar">
+<header class="topbar">
+  <button class="round" id="menu-open" type="button" aria-controls="side" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <a class="logo" href="/"><img src="/favicon.svg" alt="" width="30" height="30">LexAI</a>
-  <label class="lang">
-    <svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg>
-    <span class="sr" data-i18n="language">Language</span>
-    <select id="language"></select>
-  </label>
-  <button id="theme" class="round" type="button"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+  <span class="topbar-page" id="topbar-page"></span>
 </header>
 
+<aside class="side" id="side" aria-label="LexAI">
+  <div class="side-top">
+    <a class="logo" href="/"><img src="/favicon.svg" alt="" width="32" height="32">LexAI</a>
+    <button class="round" id="menu-close" type="button"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <nav class="nav" id="nav">
+    <button type="button" data-page="dashboard"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span data-i18n="nav_dashboard">Dashboard</span></button>
+    <button type="button" data-page="documents"><svg class="icon" aria-hidden="true"><use href="#i-files"/></svg><span data-i18n="nav_documents">Documents</span><b class="count" id="doc-count"></b></button>
+    <button type="button" data-page="summary"><svg class="icon" aria-hidden="true"><use href="#i-summary"/></svg><span data-i18n="nav_summary">Summary</span></button>
+    <button type="button" data-page="report"><svg class="icon" aria-hidden="true"><use href="#i-report"/></svg><span data-i18n="nav_report">Report</span></button>
+  </nav>
+  <section class="side-part side-pdfs" aria-labelledby="pdfs-title">
+    <h2 id="pdfs-title" data-i18n="side_pdfs">Your PDFs</h2>
+    <ul class="side-docs" id="side-docs"></ul>
+    <input class="sr" type="file" id="more" accept=".pdf,image/*" multiple>
+    <label class="button outline" for="more"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="add_document">Add a document</span></label>
+  </section>
+  <div class="side-foot">
+    <label class="field">
+      <span class="field-name"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg><span data-i18n="language">Language</span></span>
+      <select id="language"></select>
+    </label>
+    <fieldset class="themes" id="themes">
+      <legend data-i18n="theme_title">Theme</legend>
+      <label><input type="radio" name="theme" value="light"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><span data-i18n="theme_light">Light</span></label>
+      <label><input type="radio" name="theme" value="mint"><svg class="icon" aria-hidden="true"><use href="#i-leaf"/></svg><span data-i18n="theme_mint">Mint</span></label>
+      <label><input type="radio" name="theme" value="dark"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg><span data-i18n="theme_dark">Dark</span></label>
+      <label><input type="radio" name="theme" value="auto"><svg class="icon" aria-hidden="true"><use href="#i-auto"/></svg><span data-i18n="theme_auto">Auto</span></label>
+    </fieldset>
+  </div>
+</aside>
+<div class="scrim" id="scrim" hidden></div>
+
+<div class="shell">
 <main id="main" tabindex="-1">
   <div id="home">
     <section class="band hero">
@@ -52,7 +90,7 @@
             <p class="drop-title" data-i18n="drop_title">Drop your document here</p>
             <p class="drop-hint" data-i18n="drop_hint">PDF or photo, up to 4 MB. Scans work too.</p>
           </div>
-          <label class="button yellow" for="file" data-i18n="choose_files">Choose files</label>
+          <label class="button accent" for="file" data-i18n="choose_files">Choose files</label>
         </div>
         <p class="error" id="error" role="alert" hidden></p>
         <button class="link" id="sample" type="button" data-i18n="try_sample">Try a sample agreement</button>
@@ -94,69 +132,102 @@
     </div>
   </section>
 
-  <div id="result" hidden>
-    <aside class="panel" id="panel" aria-labelledby="panel-title">
-      <div class="panel-top">
-        <h2 id="panel-title" data-i18n="panel_open">Documents and options</h2>
-        <button class="round" id="panel-close" type="button"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
-      </div>
-      <section class="part" aria-labelledby="docs-title">
-        <h3 id="docs-title" data-i18n="panel_docs">Your documents</h3>
-        <ul class="docs" id="docs"></ul>
-        <input class="sr" type="file" id="more" accept=".pdf,image/*" multiple>
-        <label class="button outline" for="more"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="add_document">Add a document</span></label>
-        <p class="error" id="panel-error" role="alert" hidden></p>
+  <section id="dashboard" class="page" hidden>
+    <header class="page-head">
+      <h1 id="dashboard-title" tabindex="-1" data-i18n="nav_dashboard">Dashboard</h1>
+      <p class="hint" data-i18n="dash_hint">All your documents at a glance.</p>
+    </header>
+    <div class="stats" id="stats"></div>
+    <div class="two">
+      <section class="card" aria-labelledby="dash-docs-title">
+        <h2 id="dash-docs-title" data-i18n="panel_docs">Your documents</h2>
+        <ul class="rows" id="dash-docs"></ul>
       </section>
-      <section class="part" aria-labelledby="read-title">
-        <h3 id="read-title" data-i18n="panel_langs">Reading languages</h3>
-        <p class="hint" data-i18n="panel_langs_hint">Each language gets its own tab above the result.</p>
-        <div class="checks" id="read-langs" role="group" aria-labelledby="read-title"></div>
-      </section>
-      <section class="part" id="report-box" aria-labelledby="report-title">
-        <h3 id="report-title" data-i18n="download">Download report</h3>
-        <p class="hint strong" id="report-for"></p>
-        <p class="hint" data-i18n="report_hint">Pick the languages for your PDF. You get one file with a section for each.</p>
-        <div class="checks" id="report-langs" role="group" aria-labelledby="report-title"></div>
-        <button class="button yellow" id="report-go" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="report_download">Download PDF</span></button>
-        <p class="error" id="report-error" role="alert" hidden></p>
-      </section>
-      <button class="link danger" id="clear-all" type="button" data-i18n="start_over">Remove all documents</button>
-    </aside>
-    <div class="scrim" id="scrim" hidden></div>
-    <div class="result-main">
-      <section class="band verdict">
-        <div>
-          <button class="panel-open" id="panel-open" type="button" aria-controls="panel" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-panel"/></svg><span data-i18n="panel_open">Documents and options</span><b id="doc-count"></b></button>
-          <div class="tabs" id="tabs" role="group"></div>
-          <p class="doc" id="doc-type"></p>
-          <p class="file-name" id="doc-name"></p>
-          <h1 id="verdict" tabindex="-1"></h1>
-          <p class="lead" id="summary"></p>
-          <p class="note" id="truncated" data-i18n="truncated" hidden></p>
-          <div class="actions">
-            <button class="button yellow" id="download" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="download">Download report</span></button>
-            <button class="button ghost" id="again" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="new_document">Check another document</span></button>
-          </div>
-          <p class="error" id="result-error" role="alert" hidden></p>
-        </div>
-        <div class="tally" id="tally"></div>
-      </section>
-      <section class="band list" id="clauses-section">
-        <div class="list-head">
-          <h2 data-i18n="clauses_title">Clauses to know about</h2>
-          <div class="filters" id="filters" role="group"></div>
-        </div>
-        <p class="status" id="translating" role="status" data-i18n="translating" hidden>Translating your result</p>
-        <div id="clauses"></div>
+      <section class="card" aria-labelledby="dash-top-title">
+        <h2 id="dash-top-title" data-i18n="dash_top">Risks to look at first</h2>
+        <ul class="rows" id="dash-top"></ul>
       </section>
     </div>
+  </section>
+
+  <section id="documents" class="page" hidden>
+    <header class="page-head split">
+      <div>
+        <h1 id="documents-title" tabindex="-1" data-i18n="nav_documents">Documents</h1>
+        <p class="hint" data-i18n="docs_hint">Open a document to see its summary, or make a report from it.</p>
+      </div>
+      <button class="button accent" id="add-doc" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="add_document">Add a document</span></button>
+    </header>
+    <p class="error" id="panel-error" role="alert" hidden></p>
+    <ul class="doc-cards" id="docs"></ul>
+    <button class="link danger" id="clear-all" type="button" data-i18n="start_over">Remove all documents</button>
+  </section>
+
+  <div id="summary" class="page flush" hidden>
+    <section class="band verdict">
+      <div>
+        <label class="doc-switch" id="doc-switch-box">
+          <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>
+          <span class="sr" data-i18n="panel_docs">Your documents</span>
+          <select id="doc-switch"></select>
+        </label>
+        <div class="tabs" id="tabs" role="group"></div>
+        <p class="doc" id="doc-type"></p>
+        <h1 id="verdict" tabindex="-1"></h1>
+        <p class="lead" id="summary-text"></p>
+        <p class="note" id="truncated" data-i18n="truncated" hidden></p>
+        <div class="actions">
+          <button class="button accent" id="download" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="download">Download report</span></button>
+          <button class="button ghost" id="again" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span data-i18n="new_document">Check another document</span></button>
+        </div>
+        <p class="error" id="result-error" role="alert" hidden></p>
+      </div>
+      <div class="tally" id="tally"></div>
+    </section>
+    <section class="band read-box" aria-labelledby="read-title">
+      <div>
+        <h2 id="read-title" data-i18n="panel_langs">Reading languages</h2>
+        <p class="hint" data-i18n="panel_langs_hint">Each language gets its own tab above the result.</p>
+      </div>
+      <div class="checks" id="read-langs" role="group" aria-labelledby="read-title"></div>
+    </section>
+    <section class="band list" id="clauses-section">
+      <div class="list-head">
+        <h2 data-i18n="clauses_title">Clauses to know about</h2>
+        <div class="filters" id="filters" role="group"></div>
+      </div>
+      <p class="status" id="translating" role="status" data-i18n="translating" hidden>Translating your result</p>
+      <div id="clauses"></div>
+    </section>
   </div>
+
+  <section id="report" class="page" hidden>
+    <header class="page-head">
+      <h1 id="report-title" tabindex="-1" data-i18n="rep_title">Make a report</h1>
+      <p class="hint" data-i18n="report_hint">Pick the languages for your PDF. You get one file with a section for each.</p>
+    </header>
+    <section class="card step" aria-labelledby="rep-doc-title">
+      <h2 id="rep-doc-title"><b>1</b><span data-i18n="rep_step_doc">Choose a document</span></h2>
+      <div class="choices" id="report-docs" role="radiogroup" aria-labelledby="rep-doc-title"></div>
+    </section>
+    <section class="card step" aria-labelledby="rep-lang-title">
+      <h2 id="rep-lang-title"><b>2</b><span data-i18n="rep_step_langs">Choose languages</span><small id="report-count"></small></h2>
+      <div class="checks" id="report-langs" role="group" aria-labelledby="rep-lang-title"></div>
+    </section>
+    <section class="card step" aria-labelledby="rep-go-title">
+      <h2 id="rep-go-title"><b>3</b><span data-i18n="rep_step_go">Download</span></h2>
+      <p class="strong" id="report-for"></p>
+      <button class="button accent" id="report-go" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n="report_download">Download PDF</span></button>
+      <p class="error" id="report-error" role="alert" hidden></p>
+    </section>
+  </section>
 </main>
 
-<footer class="band foot">
+<footer class="foot">
   <p data-i18n="disclaimer">LexAI gives information, not legal advice. AI can make mistakes. Check important decisions with a qualified lawyer.</p>
   <p id="beta" data-i18n="beta_note" hidden></p>
 </footer>
+</div>
 
 <button class="chat-button" id="chat-open" type="button" aria-expanded="false" aria-controls="chat">
   <svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg><span data-i18n="chat_open">Ask a question</span>
@@ -178,11 +249,11 @@
 <dialog class="pick" id="pick" aria-labelledby="pick-title">
   <form method="dialog">
     <h2 id="pick-title" data-i18n="langs_title">Which languages do you want to read it in?</h2>
-    <p class="hint" data-i18n="langs_hint">Pick one or more. You can change this later in the side panel.</p>
+    <p class="hint" data-i18n="langs_hint">Pick one or more. You can change this later on the Summary page.</p>
     <p class="file-name" id="pick-files"></p>
     <div class="checks" id="pick-langs" role="group" aria-labelledby="pick-title"></div>
     <div class="actions">
-      <button class="button yellow" id="pick-ok" value="ok" data-i18n="langs_start">Read my document</button>
+      <button class="button accent" id="pick-ok" value="ok" data-i18n="langs_start">Read my document</button>
       <button class="button outline" value="cancel" data-i18n="cancel" formnovalidate>Cancel</button>
     </div>
   </form>

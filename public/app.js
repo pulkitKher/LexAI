@@ -36,7 +36,10 @@ let state = {
   report: [],   // languages ticked for the PDF report
   chat: [],     // { role, text, docs: [names] }
   chatDocs: [], // ids ticked in the chat
+  page: "dashboard", // "dashboard" | "documents" | "summary" | "report"
+  reportDoc: null,   // id of the document the report page will make a PDF of
 };
+const PAGES = ["dashboard", "documents", "summary", "report"];
 let filter = "all";
 let chatBusy = false;
 const files = new Map();   // id -> function returning the File; files are never saved
@@ -63,6 +66,17 @@ function el(tag, props = {}, ...children) {
   }
   node.append(...children);
   return node;
+}
+
+// An icon from the sprite at the top of the page. SVG needs its own namespace.
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", `#${name}`);
+  svg.append(use);
+  return svg;
 }
 
 function remember(key, value) {
@@ -100,6 +114,7 @@ function restore() {
     if (!byId(state.current)) state.current = state.docs[0].id;
     if (!state.read.length) state.read = [state.docs[0].base];
     if (!state.read.includes(state.view)) state.view = state.read[0];
+    if (!PAGES.includes(state.page)) state.page = "summary";
   } catch {}
 }
 
@@ -178,24 +193,25 @@ async function setLanguage(code) {
   for (const node of document.querySelectorAll("[data-i18n]")) node.textContent = t(node.dataset.i18n);
   document.title = `LexAI: ${t("hero_title")}`;
   $("beta").hidden = !beta;
-  for (const [id, key] of [["chat-close", "chat_close"], ["send", "chat_send"], ["panel-close", "panel_close"]]) {
+  for (const [id, key] of [["chat-close", "chat_close"], ["send", "chat_send"],
+    ["menu-open", "menu_open"], ["menu-close", "menu_close"], ["nav", "nav_label"]]) {
     $(id).setAttribute("aria-label", t(key));
   }
   $("tabs").setAttribute("aria-label", t("lang_tabs"));
   $("question").placeholder = t("chat_placeholder");
-  labelTheme();
   for (const id of ["error", "result-error", "panel-error", "report-error"]) showError($(id), null);
   renderAll();
 }
 
-const isDark = () =>
-  (document.documentElement.dataset.theme ??
-    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
-
-function labelTheme() {
-  $("theme").setAttribute("aria-label", t(isDark() ? "theme_to_light" : "theme_to_dark"));
-  $("theme").querySelector("use").setAttribute("href", isDark() ? "#i-sun" : "#i-moon");
+// "light", "mint", "dark", or "auto" to follow the device.
+function setTheme(theme) {
+  if (theme === "auto") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+  remember("lexai-theme", theme);
+  const dark = theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#14532d" : theme === "mint" ? "#15803d" : "#166534";
 }
+const savedTheme = () => document.documentElement.dataset.theme ?? "auto";
 
 /* ---------- Choosing languages ---------- */
 
@@ -247,9 +263,42 @@ function setReading(list) {
 
 /* ---------- Upload and reading ---------- */
 
-function show(view) {
-  for (const id of ["home", "loading", "result"]) $(id).hidden = id !== view;
-  scrollTo(0, 0);
+// With nothing read yet the page shows the upload screen, or the reading screen
+// while the first document is read. After that, the page chosen in the sidebar.
+function view() {
+  if (!ready().length) return running ? "loading" : "home";
+  return state.page;
+}
+
+let shown = null;
+function renderView() {
+  const now = view();
+  for (const id of ["home", "loading", ...PAGES]) $(id).hidden = id !== now;
+  if (now !== shown) scrollTo(0, 0);
+  shown = now;
+  const page = PAGES.includes(now) ? now : "dashboard";
+  for (const button of $("nav").querySelectorAll("button")) {
+    const name = button.dataset.page;
+    button.setAttribute("aria-current", name === page ? "page" : "false");
+    button.disabled = name !== "dashboard" && !ready().length;
+  }
+  $("topbar-page").textContent = PAGES.includes(now) ? t(`nav_${now}`) : "";
+}
+
+function go(page, focusId = `${page}-title`) {
+  state.page = page;
+  save();
+  closeMenu();
+  renderAll();
+  if (page === "summary") translateCurrent();
+  const target = $(view() === page ? focusId : "main");
+  target?.focus({ preventScroll: true });
+}
+
+function openDocument(id, level = "all") {
+  state.current = id;
+  filter = level;
+  go("summary", "verdict");
 }
 
 // Phone photos are often over the limit, so shrink them here first.
@@ -281,6 +330,7 @@ async function addDocuments(items) {
   showError(errorBox, null);
   const room = MAX_DOCS - state.docs.length;
   if (room <= 0) {
+    if (ready().length) go("documents");
     showError(errorBox, null, t("max_docs", { n: MAX_DOCS }));
     return;
   }
@@ -308,7 +358,8 @@ function startLoading(name) {
   tick();
   clearInterval(timer);
   timer = setInterval(tick, 1000);
-  show("loading");
+  closeMenu();
+  renderView();
   $("loading-title").focus({ preventScroll: true });
 }
 
@@ -323,7 +374,7 @@ async function readNext() {
   doc.status = "reading";
   const first = !ready().length; // nothing to show yet, so show the reading screen
   if (first) startLoading(doc.name);
-  renderPanel();
+  renderLists();
   try {
     const body = new FormData();
     body.append("file", await prepare(await files.get(id)()));
@@ -338,12 +389,12 @@ async function readNext() {
     if (!state.chatDocs.length) state.chatDocs = [id];
     if (currentDoc()?.status !== "ready") {
       state.current = id;
+      state.page = "summary";
       filter = "all";
-      show("result");
       renderAll();
       $("verdict").focus({ preventScroll: true });
     } else {
-      renderPanel();
+      renderLists();
       renderChat();
     }
     save();
@@ -359,7 +410,6 @@ async function readNext() {
       doc.error = e;
       if (!(e instanceof ApiError)) console.error(e);
     }
-    if (nothing) show("home");
     renderAll();
   } finally {
     files.delete(id);
@@ -367,6 +417,8 @@ async function readNext() {
     clearInterval(timer);
     $("file").value = "";
     $("more").value = "";
+    renderView();
+    if (view() === "home" && !queue.length) $("main").focus({ preventScroll: true });
     readNext();
   }
 }
@@ -388,18 +440,15 @@ function removeDocument(id) {
     // Nothing left to show: drop failed files and wait for one still being read.
     state.docs = state.docs.filter((d) => d.status !== "failed");
     const reading = running && byId(running.id);
-    if (reading) {
-      closePanel();
-      startLoading(reading.name);
-    }
+    if (reading) startLoading(reading.name);
   }
   if (!state.docs.length) {
-    closePanel();
+    closeMenu();
     state.chat = [];
-    show("home");
-    $("main").focus({ preventScroll: true });
+    state.page = "dashboard";
   }
   renderAll();
+  if (!state.docs.length) $("main").focus({ preventScroll: true });
 }
 
 /* ---------- Translation ---------- */
@@ -429,6 +478,8 @@ function translation(doc, code) {
       .finally(() => {
         pending.delete(key);
         if (doc.id === state.current) renderResult();
+        renderDashboard();
+        renderDocuments();
       });
     pending.set(key, work);
   }
@@ -447,27 +498,30 @@ function translateCurrent() {
 
 function renderResult() {
   const doc = currentDoc();
-  if (doc?.status !== "ready" || $("result").hidden) return;
+  if (doc?.status !== "ready") return;
   const code = state.view;
   const analysis = doc.results[code] ?? doc.results[doc.base];
   const key = `${doc.id}:${code}`;
   const waiting = !doc.results[code] && pending.has(key);
   $("translating").hidden = !waiting;
   $("clauses").classList.toggle("busy", waiting);
-  $("summary").classList.toggle("busy", waiting);
+  $("summary-text").classList.toggle("busy", waiting);
   showError($("result-error"), doc.results[code] || waiting ? null : failures.get(key));
 
   // Text from the analysis is in the tab's language, not necessarily the interface's.
   const shownIn = doc.results[code] ? code : doc.base;
-  for (const id of ["doc-type", "summary", "clauses"]) $(id).lang = shownIn;
+  for (const id of ["doc-type", "summary-text", "clauses"]) $(id).lang = shownIn;
 
   renderTabs(doc);
+  const docs = ready();
+  $("doc-switch").replaceChildren(...docs.map((d) =>
+    el("option", { value: d.id, selected: d.id === doc.id }, d.name)));
+  $("doc-switch").disabled = docs.length < 2;
   const { counts } = analysis;
   const worst = LEVELS.find((level) => counts[level]) ?? "none";
   $("doc-type").textContent = analysis.document_type;
-  $("doc-name").textContent = doc.name;
   $("verdict").textContent = t(`verdict_${worst}`);
-  $("summary").textContent = analysis.summary;
+  $("summary-text").textContent = analysis.summary;
   $("truncated").hidden = !doc.truncated;
   $("tally").replaceChildren(...LEVELS.map((level) =>
     el("div", { class: `r-${level}` }, el("b", {}, String(counts[level])), t(level))));
@@ -534,85 +588,172 @@ function clauseCard(clause) {
         el("button", { class: "link ask", type: "button", lang, onclick: askAbout }, t("ask_about")))));
 }
 
-/* ---------- Side panel ---------- */
+/* ---------- Sidebar, dashboard, documents and report ---------- */
 
 const worstOf = (doc) => {
   const { counts } = doc.results[doc.base];
   return LEVELS.find((level) => counts[level]);
 };
+// The analysis in the language on screen, if it has been translated already.
+const shownAnalysis = (doc) => {
+  const code = doc.results[state.view] ? state.view : doc.base;
+  return [doc.results[code], code];
+};
+function statusText(doc) {
+  if (doc.status === "ready") return worstOf(doc) ? t(worstOf(doc)) : t("verdict_none");
+  if (doc.status === "failed") return doc.error ? `${t("doc_failed")}. ${message(doc.error)}` : t("doc_failed");
+  return t(doc.status === "reading" ? "doc_reading" : "doc_waiting");
+}
+const dotClass = (doc) => `dot d-${doc.status === "ready" ? worstOf(doc) ?? "none" : doc.status}`;
 
-function renderPanel() {
-  $("doc-count").textContent = String(state.docs.length);
-  $("docs").replaceChildren(...state.docs.map((doc) => {
-    const worst = doc.status === "ready" ? worstOf(doc) : null;
-    const status = {
-      waiting: t("doc_waiting"),
-      reading: t("doc_reading"),
-      failed: doc.error ? `${t("doc_failed")}. ${message(doc.error)}` : t("doc_failed"),
-      ready: worst ? t(worst) : t("verdict_none"),
-    }[doc.status];
-    const open = () => {
-      state.current = doc.id;
-      filter = "all";
-      save();
-      closePanel();
-      translateCurrent();
-      renderPanel();
-      scrollTo(0, 0);
-      $("verdict").focus({ preventScroll: true });
-    };
-    return el("li", { class: `item ${doc.status}`, "aria-current": doc.id === state.current ? "true" : null },
-      el("button", { class: "item-open", type: "button", disabled: doc.status !== "ready", onclick: open },
-        el("span", { class: "item-name" }, doc.name),
-        el("span", { class: `item-status ${worst ? `m-${worst}` : ""}` }, status)),
-      el("button", {
-        class: "round small", type: "button", "aria-label": t("remove_document", { name: doc.name }),
-        onclick: () => removeDocument(doc.id),
-      }, el("span", { "aria-hidden": "true" }, "×")));
-  }));
-  languageChecks($("read-langs"), state.read, (next) => {
-    if (!next.length) return renderPanel(); // keep at least one
-    setReading(next);
-    renderPanel();
-  }, "read");
-  renderReportBox();
+function pills(counts) {
+  return el("span", { class: "pills" }, ...LEVELS.map((level) =>
+    el("span", { class: `pill m-${level}`, title: t(level) },
+      el("span", { class: "sr" }, `${t(level)}: `), String(counts[level]))));
 }
 
-function renderReportBox() {
-  const doc = currentDoc();
+function renderSide() {
+  $("doc-count").textContent = state.docs.length ? String(state.docs.length) : "";
+  const list = $("side-docs");
+  if (!state.docs.length) {
+    list.replaceChildren(el("li", { class: "side-empty" }, t("side_empty")));
+    return;
+  }
+  list.replaceChildren(...state.docs.map((doc) => el("li", {},
+    el("button", {
+      type: "button", title: `${doc.name}: ${statusText(doc)}`,
+      disabled: doc.status !== "ready",
+      "aria-current": doc.id === state.current && state.page === "summary" ? "true" : null,
+      onclick: () => openDocument(doc.id),
+    }, el("span", { class: dotClass(doc), "aria-hidden": "true" }),
+      el("span", { class: "name" }, doc.name),
+      el("span", { class: "sr" }, `, ${statusText(doc)}`)))));
+}
+
+function renderDashboard() {
+  const docs = ready();
+  const sum = (level) => docs.reduce((n, d) => n + d.results[d.base].counts[level], 0);
+  $("stats").replaceChildren(
+    el("div", { class: "stat s-docs" }, el("b", {}, String(state.docs.length)), el("span", {}, t("stat_docs"))),
+    ...LEVELS.map((level) => el("div", { class: `stat s-${level}` },
+      el("b", {}, String(sum(level))), el("span", {}, t(level)))));
+
+  $("dash-docs").replaceChildren(...state.docs.map((doc) => {
+    const ok = doc.status === "ready";
+    const [analysis, code] = ok ? shownAnalysis(doc) : [null, null];
+    return el("li", {}, el("button", { class: "row", type: "button", disabled: !ok, onclick: () => openDocument(doc.id) },
+      el("span", { class: dotClass(doc), "aria-hidden": "true" }),
+      el("span", { class: "row-main" },
+        el("span", { class: "row-title" }, doc.name),
+        el("span", { class: "row-sub", lang: code ?? lang }, ok ? analysis.document_type : statusText(doc))),
+      ok ? pills(analysis.counts) : ""));
+  }));
+
+  // The riskiest clauses across every document, high first.
+  const top = LEVELS.slice(0, 2).flatMap((level) => docs.flatMap((doc) => {
+    const [analysis, code] = shownAnalysis(doc);
+    return analysis.clauses.filter((c) => c.risk_level === level).map((clause) => ({ doc, clause, code }));
+  })).slice(0, 6);
+  $("dash-top").replaceChildren(...(top.length ? top.map(({ doc, clause, code }) => el("li", {},
+    el("button", { class: "row", type: "button", onclick: () => openDocument(doc.id, clause.risk_level) },
+      el("span", { class: `level m-${clause.risk_level}` }, t(clause.risk_level)),
+      el("span", { class: "row-main" },
+        el("span", { class: "row-title", lang: code }, clause.clause_type),
+        el("span", { class: "row-sub" }, doc.name)))))
+    : [el("li", { class: "empty" }, t("dash_none"))]));
+}
+
+function renderDocuments() {
+  $("docs").replaceChildren(...state.docs.map((doc) => {
+    const ok = doc.status === "ready";
+    const worst = ok ? worstOf(doc) : null;
+    const [analysis, code] = ok ? shownAnalysis(doc) : [null, null];
+    return el("li", { class: `doc-card ${doc.status}`, "aria-current": doc.id === state.current ? "true" : null },
+      el("header", {},
+        icon("i-file"),
+        el("h2", {}, doc.name),
+        el("button", {
+          class: "round small", type: "button", "aria-label": t("remove_document", { name: doc.name }),
+          onclick: () => removeDocument(doc.id),
+        }, el("span", { "aria-hidden": "true" }, "×"))),
+      el("p", { class: `status ${worst ? `m-${worst}` : ""}` }, statusText(doc)),
+      ok ? el("p", { class: "hint", lang: code }, analysis.document_type) : "",
+      ok ? el("div", { class: "buttons" },
+        el("button", { class: "button outline", type: "button", onclick: () => openDocument(doc.id) }, t("open_summary")),
+        el("button", { class: "button outline", type: "button", onclick: () => makeReport(doc.id) }, t("make_report")))
+        : "");
+  }));
+}
+
+function renderReadLangs() {
+  languageChecks($("read-langs"), state.read, (next) => {
+    if (!next.length) return renderReadLangs(); // keep at least one
+    setReading(next);
+    renderReadLangs();
+  }, "read");
+}
+
+const reportDocument = () => {
+  const chosen = byId(state.reportDoc);
+  return chosen?.status === "ready" ? chosen : currentDoc();
+};
+
+function makeReport(id) {
+  state.reportDoc = id;
+  go("report");
+}
+
+function renderReportPage() {
+  const doc = reportDocument();
+  $("report-docs").replaceChildren(...ready().map((d) => el("label", { class: "choice" },
+    el("input", {
+      type: "radio", name: "report-doc", value: d.id, checked: d === doc,
+      onchange: () => { state.reportDoc = d.id; save(); renderReportPage(); },
+    }),
+    el("span", { class: dotClass(d), "aria-hidden": "true" }),
+    el("span", {}, d.name))));
   $("report-for").textContent = doc ? t("report_for", { name: doc.name }) : "";
+  const update = () => {
+    $("report-count").textContent = t("rep_selected", { n: state.report.length });
+    $("report-go").disabled = !state.report.length || doc?.status !== "ready";
+  };
   languageChecks($("report-langs"), state.report, (next) => {
     state.report = next;
     save();
-    $("report-go").disabled = !next.length || !currentDoc();
+    update();
   }, "report");
-  $("report-go").disabled = !state.report.length || doc?.status !== "ready";
+  update();
 }
 
-let panelReturn = null;
-const drawer = () => matchMedia("(max-width: 1000px)").matches;
-function openPanel(focusId) {
-  if (drawer()) {
-    panelReturn = document.activeElement;
-    $("panel").classList.add("open");
-    $("scrim").hidden = false;
-    $("panel-open").setAttribute("aria-expanded", "true");
-  }
-  const target = $(focusId ?? "panel-close");
-  target.scrollIntoView({ block: "nearest" });
-  target.focus({ preventScroll: true });
+function renderLists() {
+  renderSide();
+  renderDashboard();
+  renderDocuments();
+  renderReportPage();
 }
-function closePanel() {
-  if (!$("panel").classList.contains("open")) return;
-  $("panel").classList.remove("open");
+
+// Below 900px wide the sidebar is a drawer opened from the top bar.
+let menuReturn = null;
+const drawer = () => matchMedia("(max-width: 900px)").matches;
+function openMenu() {
+  if (!drawer()) return;
+  menuReturn = document.activeElement;
+  $("side").classList.add("open");
+  $("scrim").hidden = false;
+  $("menu-open").setAttribute("aria-expanded", "true");
+  $("menu-close").focus();
+}
+function closeMenu() {
+  if (!$("side").classList.contains("open")) return;
+  $("side").classList.remove("open");
   $("scrim").hidden = true;
-  $("panel-open").setAttribute("aria-expanded", "false");
-  panelReturn?.focus?.();
-  panelReturn = null;
+  $("menu-open").setAttribute("aria-expanded", "false");
+  menuReturn?.focus?.();
+  menuReturn = null;
 }
 
 async function download() {
-  const doc = currentDoc();
+  const doc = reportDocument();
   if (doc?.status !== "ready" || !state.report.length) return;
   const button = $("report-go");
   const label = button.querySelector("span");
@@ -750,7 +891,7 @@ async function ask(question) {
 }
 
 function openChat() {
-  closePanel();
+  closeMenu();
   $("chat").hidden = false;
   $("chat-open").hidden = true;
   $("chat-open").setAttribute("aria-expanded", "true");
@@ -765,8 +906,10 @@ function closeChat() {
 }
 
 function renderAll() {
-  renderPanel();
+  renderView();
+  renderLists();
   renderResult();
+  renderReadLangs();
   renderChat();
 }
 
@@ -786,13 +929,17 @@ $("language").addEventListener("change", (e) => {
   setLanguage(code);
 });
 
-$("theme").addEventListener("click", () => {
-  const next = isDark() ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
-  remember("lexai-theme", next);
-  labelTheme();
-});
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", labelTheme);
+for (const radio of document.querySelectorAll('input[name="theme"]')) {
+  radio.checked = radio.value === savedTheme();
+  radio.addEventListener("change", () => setTheme(radio.value));
+}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => setTheme(savedTheme()));
+
+for (const button of $("nav").querySelectorAll("button")) {
+  button.addEventListener("click", () => go(button.dataset.page));
+}
+$("doc-switch").addEventListener("change", (e) => openDocument(e.target.value));
+$("add-doc").addEventListener("click", () => $("more").click());
 
 const fromFiles = (list) => [...list].map((file) => ({ name: file.name, get: async () => file }));
 $("file").addEventListener("change", (e) => addDocuments(fromFiles(e.target.files)));
@@ -819,18 +966,20 @@ $("cancel").addEventListener("click", () => {
   for (const id of queue.splice(0)) state.docs = state.docs.filter((d) => d.id !== id);
   running?.controller.abort();
 });
-$("download").addEventListener("click", () => openPanel("report-go"));
+$("download").addEventListener("click", () => makeReport(state.current));
 $("report-go").addEventListener("click", download);
 $("again").addEventListener("click", () => $("more").click());
 $("clear-all").addEventListener("click", () => {
   for (const doc of [...state.docs]) removeDocument(doc.id);
 });
-$("panel-open").addEventListener("click", () => openPanel());
-$("panel-close").addEventListener("click", closePanel);
-$("scrim").addEventListener("click", closePanel);
+$("menu-open").addEventListener("click", openMenu);
+$("menu-close").addEventListener("click", closeMenu);
+$("scrim").addEventListener("click", closeMenu);
 addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && $("panel").classList.contains("open") && !$("pick").open) closePanel();
+  if (e.key === "Escape" && $("side").classList.contains("open") && !$("pick").open) closeMenu();
 });
+// Growing the window past the drawer width leaves the sidebar in place, so drop the scrim.
+matchMedia("(max-width: 900px)").addEventListener("change", closeMenu);
 
 $("chat-open").addEventListener("click", openChat);
 $("chat-close").addEventListener("click", closeChat);
@@ -854,5 +1003,4 @@ restore();
 const known = (code) => CODES.includes(code);
 const initial = [recall("lexai-language"), ...navigator.languages.map((l) => l.split("-")[0])].find(known) ?? "en";
 $("language").value = initial;
-if (ready().length) show("result");
 setLanguage(initial);

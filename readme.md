@@ -19,14 +19,14 @@ LexAI gives a first reading in a minute: which clauses to worry about, why, and 
 | | |
 |---|---|
 | **Upload anything** | Digital PDFs, scanned PDFs and phone photos (JPG, PNG, WebP), including documents written in Indian scripts |
-| **Several documents** | Upload up to 10 at once or one after another, and switch between them in the side panel |
+| **Several documents** | Upload up to 10 at once or one after another, and switch between them from the sidebar |
 | **Risk levels** | Every important clause is marked **High**, **Medium** or **Low** risk, with counts at the top |
 | **Plain explanations** | For each clause: the exact text, what it means for you, and what you can do |
 | **11 languages** | After uploading, pick one or more languages to read in; each gets its own tab. Only the explanations are translated; risk levels and quotes from the document never change |
 | **Ask your documents** | The chat window at the bottom right greets you, lists every uploaded document, and answers about the ones you tick (up to 5 at once), saying which document each fact comes from |
-| **PDF report** | Pick the report's languages in the side panel and get one PDF with a section for each, with Indian letters joined correctly |
-| **Side panel** | Your documents, reading languages and report options in one place; a slide-in drawer on phones |
-| **Light and dark themes** | Follows your device setting, with a switch to change it |
+| **PDF report** | On the Report page, choose a document and its languages and get one PDF with a section for each, with Indian letters joined correctly |
+| **Sidebar and dashboard** | A fixed sidebar with **Dashboard** (risk totals across all documents and the risks to look at first), **Documents**, **Summary** and **Report**, plus quick links to each PDF; a slide-in menu on phones |
+| **Green and white themes** | **Light** (white and green), **Mint** (light green), **Dark** (dark green) or **Auto** to follow your device, chosen in the sidebar |
 | **Works on phones** | Laid out for screens as small as 360 px |
 | **Private by design** | The server stores no documents. Your browser tab holds the text and closing it clears everything |
 
@@ -41,9 +41,9 @@ The interface text in the ten non-English languages was machine translated and i
 1. Open the [live site](https://lexai-five-pi.vercel.app), or click **Try a sample agreement** to see it without uploading anything.
 2. Upload one or more documents (PDF or photo, up to 4 MB each), then tick the languages you want to read them in.
 3. Read the summary and the risk counts, then the clause cards. Switch language with the tabs, and use the filter to see only high-risk clauses.
-4. Use the side panel to switch documents, add more, or change your reading languages.
+4. Use the sidebar to move between **Dashboard**, **Documents**, **Summary** and **Report**, open any PDF, or add more. Change reading languages on the Summary page.
 5. Click the chat button at the bottom right, tick the documents to ask about, and ask questions such as "Can the owner keep my deposit?"
-6. Under **Download report** in the side panel, tick the report's languages and click **Download PDF**.
+6. On the **Report** page, choose the document, tick the report's languages and click **Download PDF**.
 
 ## Tech stack
 
