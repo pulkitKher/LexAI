@@ -36,10 +36,10 @@ let state = {
   report: [],   // languages ticked for the PDF report
   chat: [],     // { role, text, docs: [names] }
   chatDocs: [], // ids ticked in the chat
-  page: "dashboard", // "dashboard" | "documents" | "summary" | "report"
+  page: "dashboard", // "dashboard" | "documents" | "summary" | "report" | "guide"
   reportDoc: null,   // id of the document the report page will make a PDF of
 };
-const PAGES = ["dashboard", "documents", "summary", "report"];
+const PAGES = ["dashboard", "documents", "summary", "report", "guide"];
 let filter = "all";
 let chatBusy = false;
 const files = new Map();   // id -> function returning the File; files are never saved
@@ -88,8 +88,8 @@ function recall(key) {
 
 // Only finished documents are kept: a file still being read cannot survive a reload.
 function save() {
-  const kept = ready().map(({ id, name, status, text, truncated, base, results }) =>
-    ({ id, name, status, text, truncated, base, results }));
+  const kept = ready().map(({ id, name, status, text, truncated, base, results, practice }) =>
+    ({ id, name, status, text, truncated, base, results, practice }));
   const data = { ...state, docs: kept };
   try {
     if (kept.length) sessionStorage.setItem(STORE, JSON.stringify(data));
@@ -274,13 +274,14 @@ let shown = null;
 function renderView() {
   const now = view();
   for (const id of ["home", "loading", ...PAGES]) $(id).hidden = id !== now;
+  $("guide").hidden = now !== "home" && now !== "guide"; // the guide is also on the home page
   if (now !== shown) scrollTo(0, 0);
   shown = now;
-  const page = PAGES.includes(now) ? now : "dashboard";
+  const page = PAGES.includes(now) ? now : state.page === "guide" ? "guide" : "dashboard";
   for (const button of $("nav").querySelectorAll("button")) {
     const name = button.dataset.page;
     button.setAttribute("aria-current", name === page ? "page" : "false");
-    button.disabled = name !== "dashboard" && !ready().length;
+    button.disabled = !["dashboard", "guide"].includes(name) && !ready().length;
   }
   $("topbar-page").textContent = PAGES.includes(now) ? t(`nav_${now}`) : "";
 }
@@ -291,8 +292,10 @@ function go(page, focusId = `${page}-title`) {
   closeMenu();
   renderAll();
   if (page === "summary") translateCurrent();
-  const target = $(view() === page ? focusId : "main");
+  const onHome = view() === "home";
+  const target = $(view() === page || (onHome && page === "guide") ? focusId : "main");
   target?.focus({ preventScroll: true });
+  if (onHome) page === "guide" ? target.scrollIntoView({ block: "start" }) : scrollTo(0, 0);
 }
 
 function openDocument(id, level = "all") {
@@ -340,7 +343,7 @@ async function addDocuments(items) {
   if (items.length > room) showError(errorBox, null, t("max_docs", { n: MAX_DOCS }));
   for (const item of items.slice(0, room)) {
     const id = newId();
-    state.docs.push({ id, name: item.name, status: "waiting", results: {} });
+    state.docs.push({ id, name: item.name, status: "waiting", results: {}, practice: item.practice });
     files.set(id, item.get);
     queue.push(id);
   }
@@ -387,10 +390,10 @@ async function readNext() {
       base: data.language, results: { [data.language]: data.analysis },
     });
     if (!state.chatDocs.length) state.chatDocs = [id];
-    if (currentDoc()?.status !== "ready") {
+    if (currentDoc()?.status !== "ready" || doc.practice) {
       state.current = id;
       state.page = "summary";
-      filter = "all";
+      filter = doc.practice ? "high" : "all"; // the practice starts on the clause to find
       renderAll();
       $("verdict").focus({ preventScroll: true });
     } else {
@@ -523,6 +526,7 @@ function renderResult() {
   $("verdict").textContent = t(`verdict_${worst}`);
   $("summary-text").textContent = analysis.summary;
   $("truncated").hidden = !doc.truncated;
+  $("practice-note").hidden = !doc.practice;
   $("tally").replaceChildren(...LEVELS.map((level) =>
     el("div", { class: `r-${level}` }, el("b", {}, String(counts[level])), t(level))));
   $("clauses-section").hidden = $("tally").hidden = !analysis.clauses.length;
@@ -944,14 +948,17 @@ $("add-doc").addEventListener("click", () => $("more").click());
 const fromFiles = (list) => [...list].map((file) => ({ name: file.name, get: async () => file }));
 $("file").addEventListener("change", (e) => addDocuments(fromFiles(e.target.files)));
 $("more").addEventListener("change", (e) => addDocuments(fromFiles(e.target.files)));
-$("sample").addEventListener("click", () => addDocuments([{
+const sample = (practice) => addDocuments([{
   name: "sample-agreement.pdf",
+  practice,
   get: async () => {
     const response = await fetch("/sample-agreement.pdf").catch(() => null);
     if (!response?.ok) throw new ApiError("network");
     return new File([await response.blob()], "sample-agreement.pdf", { type: "application/pdf" });
   },
-}]));
+}]);
+$("sample").addEventListener("click", () => sample(false));
+$("practice").addEventListener("click", () => sample(true));
 
 // Accept a drop anywhere, so a near miss does not make the browser open the file.
 addEventListener("dragover", (e) => { e.preventDefault(); $("drop").classList.add("over"); });
