@@ -209,7 +209,7 @@ function setTheme(theme) {
   else document.documentElement.dataset.theme = theme;
   remember("lexai-theme", theme);
   const dark = theme === "dark" || (theme === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#14532d" : theme === "mint" ? "#15803d" : "#166534";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#081326" : "#0f2347";
 }
 const savedTheme = () => document.documentElement.dataset.theme ?? "auto";
 
@@ -1005,6 +1005,20 @@ $("question").addEventListener("keydown", (e) => {
     $("chat-form").requestSubmit();
   }
 });
+
+// Cards fade in as they scroll into view.
+if ("IntersectionObserver" in window) {
+  const seen = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      entry.target.classList.add("in");
+      seen.unobserve(entry.target);
+    }
+  }, { rootMargin: "0px 0px -8% 0px" });
+  for (const node of document.querySelectorAll(".reveal")) seen.observe(node);
+} else {
+  for (const node of document.querySelectorAll(".reveal")) node.classList.add("in");
+}
 
 restore();
 const known = (code) => CODES.includes(code);

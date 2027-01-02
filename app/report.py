@@ -31,10 +31,11 @@ SHAPING = {
     "Kannada": "knda", "Malayalam": "mlym",
 }
 
-INK = (16, 35, 26)
-MUTED = (74, 95, 83)
-RULE = (213, 229, 218)
-GREEN = (22, 101, 52)
+INK = (15, 27, 51)
+MUTED = (85, 98, 124)
+RULE = (223, 229, 240)
+NAVY = (15, 35, 71)
+GOLD = (201, 161, 59)
 WHITE = (255, 255, 255)
 # text colour, pale background
 COLOURS = {
@@ -179,8 +180,10 @@ def section(pdf: Report, analysis: Analysis, language: str, filename: str, sever
     labels = pdf.labels
 
     # Title band
-    pdf.set_fill_color(*GREEN)
+    pdf.set_fill_color(*NAVY)
     pdf.rect(0, 0, pdf.w, 34, style="F")
+    pdf.set_fill_color(*GOLD)
+    pdf.rect(0, 34, pdf.w, 1.2, style="F")
     if several:
         name = NATIVE[language]
         pdf.use_font(name, 11, bold=True)

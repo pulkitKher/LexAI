@@ -27,7 +27,7 @@ LexAI gives a first reading in a minute: which clauses to worry about, why, and 
 | **PDF report** | On the Report page, choose a document and its languages and get one PDF with a section for each, with Indian letters joined correctly |
 | **Sidebar and dashboard** | A fixed sidebar with **Dashboard** (risk totals across all documents and the risks to look at first), **Documents**, **Summary** and **Report**, plus quick links to each PDF; a slide-in menu on phones |
 | **Before you sign guide** | A 4-step tutorial on the home page (and in the sidebar): what to do first, six things to check, when not to sign, and how to sign safely. Includes Ravi's story, a practice exercise on the sample agreement, key Indian rules (registration, stamp duty, deposits, free legal aid) and helplines 15100, 1930 and 1915 |
-| **Green and white themes** | **Light** (white and green), **Mint** (light green), **Dark** (dark green) or **Auto** to follow your device, chosen in the sidebar |
+| **Premium navy and gold design** | Serif headings, glass sidebar and chat, soft shadows and gentle animations. Themes: **Light**, **Ivory** (warm cream), **Dark** or **Auto** to follow your device, chosen in the sidebar |
 | **Works on phones** | Laid out for screens as small as 360 px |
 | **Private by design** | The server stores no documents. Your browser tab holds the text and closing it clears everything |
 
